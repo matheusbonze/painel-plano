@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do plano de ação · ROBOTEASY</title>
+<script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#667085;--line:#e4e7ec;--acc:#2f5bd3;--acc2:#8aa4ea;--ok:#1a8f5a;--warn:#c98a00;--bad:#c8372d;--grey:#c4c9d2}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--fg);font-size:14px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;flex:1}
+#estado{color:var(--mut);font-size:13px}
+#salvo{font-size:13px;padding:4px 10px;border-radius:12px;display:none}
+#salvo.ok{display:inline;background:#e6f4ec;color:var(--ok)}#salvo.err{display:inline;background:#fbe9e7;color:var(--bad)}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:20px 24px;max-width:1600px;margin:0 auto}
+#login{max-width:520px;margin:80px auto;text-align:center;background:#fff;padding:32px;border-radius:10px;border:1px solid var(--line)}
+.intro{margin:0 0 16px;color:var(--mut);font-size:15px}.intro b{color:var(--fg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .t{color:var(--mut);font-size:12px}.kpi .v{font-size:24px;font-weight:600;margin:4px 0}.kpi .s{color:var(--mut);font-size:11px}
+h2.sec{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:24px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 2px;font-size:15px}.card p.sub{margin:0 0 10px;color:var(--mut);font-size:12px}
+.hb{display:grid;grid-template-columns:minmax(90px,34%) 1fr;gap:6px 8px;align-items:center;font-size:12px}
+.hb .l{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .b{display:flex;align-items:center;gap:6px}.hb .bar{height:16px;border-radius:3px;min-width:2px}
+.hb .n{white-space:nowrap;color:var(--fg)}
+svg text{font-size:11px;fill:var(--mut)}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0;align-items:end}
+.filtros label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+.filtros input,.filtros select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.legenda{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:6px 0}
+.legenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legenda .f::before{background:#fdebd3}.legenda .c::before{background:#fbe0dd}.legenda .r::before{background:#eceef2}
+.wrap{overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:separate;border-spacing:0;font-size:12px}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;white-space:nowrap}
+th{position:sticky;top:0;background:#f2f4f7;z-index:2;white-space:normal;vertical-align:bottom;line-height:1.3;height:2.9em;min-width:92px;max-width:140px;text-align:left;font-weight:600}
+th.gf{background:#fdebd3}th.gc{background:#fbe0dd}th.gr{background:#e3e6eb}
+td.gr{background:#f6f7f9;text-align:right}
+th:first-child,td:first-child{position:sticky;left:0;background:#fff;z-index:1;min-width:210px;max-width:260px;white-space:normal}
+th:first-child{z-index:3;background:#f2f4f7}
+td select,td input{font:inherit;font-size:12px;border:1px solid transparent;background:transparent;padding:2px 3px;border-radius:4px;max-width:150px}
+td select:hover,td input:hover,td select:focus,td input:focus{border-color:var(--line);background:#fff}
+td input.obs{width:220px}td input.erp{width:120px}
+td select:disabled{color:#bbb}
+input.late{border-color:var(--bad)!important;color:var(--bad)}
+.chip{padding:2px 8px;border-radius:10px;font-size:11px}
+.chip.Alto{background:#fbe0dd;color:var(--bad)}.chip.Médio{background:#fdf0cc;color:#8a5d00}.chip.Baixo{background:#e6f4ec;color:var(--ok)}
+.del{border:none;background:none;color:var(--mut);cursor:pointer;font-size:12px;padding:0 4px}.del.conf{color:var(--bad);font-weight:600}
+details.pesos{margin-top:20px}.pesos .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 16px;margin:10px 0}
+.pesos label{display:flex;justify-content:space-between;gap:8px;font-size:12px}.pesos input{width:64px;font:inherit;padding:2px 4px}
+#novo{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0}
+#novo input,#novo select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px}
+.err{background:#fbe9e7;color:var(--bad);padding:12px 16px;border-radius:8px;margin:12px 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>Painel do plano de ação: Central de IA e risco de churn</h1>
+  <span id="salvo"></span>
+  <span id="estado">Conectando…</span>
+  <button id="btn-sair" hidden>Sair</button>
+</header>
+<main>
+  <div id="login" hidden>
+    <h2>Entre com sua conta Microsoft</h2>
+    <p class="intro">Use o mesmo login do Office da empresa. Só quem tem permissão na lista do SharePoint consegue ver os dados.</p>
+    <button class="pri" id="btn-entrar">Entrar com a Microsoft</button>
+  </div>
+  <div id="erro"></div>
+  <div id="app" hidden>
+    <p class="intro" id="frase"></p>
+    <div class="kpis" id="kpis"></div>
+
+    <h2 class="sec">Vendas da Central de IA</h2>
+    <div class="grid">
+      <div class="card"><h3>Funil do pipeline por status</h3><p class="sub">Empresas em cada etapa e valor mensal ponderado pela probabilidade.</p><div id="g-funil"></div></div>
+      <div class="card"><h3>Temperatura das oportunidades</h3><p class="sub">Temperatura marcada em cada empresa do pipeline.</p><div id="g-temp"></div></div>
+      <div class="card"><h3>As 10 maiores oportunidades</h3><p class="sub">Ordenadas pelo valor ponderado; a barra é a probabilidade de fechar em 2026.</p><div id="g-top"></div></div>
+      <div class="card"><h3>Tempo desde o último contato</h3><p class="sub">Empresas no pipeline. Acima de 15 dias pesa contra o fechamento.</p><div id="g-contato"></div></div>
+      <div class="card"><h3>Próximos contatos agendados</h3><p class="sub">Datas marcadas na coluna "Data agendada do próximo contato".</p><div id="g-prox"></div></div>
+    </div>
+
+    <h2 class="sec">Risco de churn</h2>
+    <div class="grid">
+      <div class="card"><h3>Risco de churn dos clientes ativos</h3><p class="sub">Clientes e mensalidade SaaS em cada nível de risco.</p><div id="g-risco"></div></div>
+      <div class="card"><h3>As 10 contas com mais mensalidade em risco</h3><p class="sub">Mensalidade SaaS multiplicada pelo risco.</p><div id="g-toprisco"></div></div>
+      <div class="card"><h3>Fatores de churn mais frequentes</h3><p class="sub">Em quantos clientes ativos cada fator pesa no risco.</p><div id="g-fatores"></div></div>
+      <div class="card"><h3>Matriz oportunidade × risco</h3><p class="sub">Cada ponto é um cliente ativo. Acima: chance de fechar; à direita: risco de churn.</p><div id="g-matriz"></div></div>
+    </div>
+
+    <h2 class="sec">Carteira</h2>
+    <div class="grid">
+      <div class="card"><h3>Clientes ativos por ERP</h3><p class="sub">Datasul em destaque: prioridade para a Central de IA.</p><div id="g-erp"></div></div>
+      <div class="card"><h3>Receita de 12 meses por segmento</h3><p class="sub">Clientes ativos.</p><div id="g-seg"></div></div>
+      <div class="card"><h3>Cancelamentos por ano de saída</h3><p class="sub">Clientes e receita total que deixaram desde 2021.</p><div id="g-canc"></div></div>
+      <div class="card"><h3>Cancelados por ERP: base para reconquista</h3><p class="sub">Receita histórica dos cancelados, por ERP.</p><div id="g-cancerp"></div></div>
+    </div>
+
+    <h2 class="sec">Plano de ação por empresa</h2>
+    <p class="sub" style="color:var(--mut)">Edite direto na tabela: cada mudança é salva no SharePoint na hora. Ao mudar o status, o último contato vira hoje. As colunas cinzas são calculadas. O painel relê os dados a cada 15 segundos.</p>
+    <div class="legenda"><span class="f">Fatores da probabilidade de fechamento</span><span class="c">Fatores do risco de churn (só ativos)</span><span class="r">Calculado automaticamente</span></div>
+    <div class="filtros">
+      <label>Buscar<input id="f-busca" placeholder="Nome da empresa"></label>
+      <label>Tipo<select id="f-tipo"><option value="">Todos</option><option>Ativo</option><option>Cancelado</option><option>Prospect</option></select></label>
+      <label>Alvo Central de IA<select id="f-alvo"><option value="">Todos</option><option>Sim</option><option>Não</option></select></label>
+      <label>Status<select id="f-status"><option value="">Todos</option><option value="__pipe">No pipeline</option></select></label>
+      <label>Temperatura<select id="f-temp"><option value="">Todas</option><option>Quente</option><option>Morna</option><option>Fria</option><option>Não avaliada</option></select></label>
+      <label>Risco de churn<select id="f-nivel"><option value="">Todos</option><option>Alto</option><option>Médio</option><option>Baixo</option></select></label>
+      <label>ERP<select id="f-erp"><option value="">Todos</option></select></label>
+      <label>Ordenar por<select id="f-ord"><option value="prob">Probabilidade 2026</option><option value="prob27">Probabilidade 2027</option><option value="risco">Risco de churn</option><option value="mens">Mensalidade SaaS</option><option value="nome">Nome</option><option value="prox">Próximo contato</option></select></label>
+    </div>
+    <div id="novo">
+      <input id="n-nome" placeholder="Nova empresa">
+      <select id="n-tipo"><option>Prospect</option><option>Ativo</option><option>Cancelado</option></select>
+      <button id="n-add">Incluir empresa</button>
+    </div>
+    <p id="contagem" style="color:var(--mut);font-size:12px"></p>
+    <div class="wrap"><table id="grade"></table></div>
+    <datalist id="erp-lista"></datalist>
+
+    <details class="pesos" id="pesos-box">
+      <summary><b>Esquema de pesos</b> (pontos somados em cada fator; vale para todo mundo)</summary>
+      <div class="pg" id="pesos"></div>
+      <button class="pri" id="pesos-salvar">Salvar pesos</button> <button id="pesos-padrao">Voltar ao padrão</button>
+    </details>
+  </div>
+</main>
+<script>
+// ======= CONFIGURAÇÃO =======
+const CFG = {
+  tenantId: '97741127-d91c-4a45-8df5-6e6743e95aa1',
+  clientId: '3528eaff-3acf-48c2-8387-80406fc5bc9d',
+  siteHost: 'agapys365.sharepoint.com',
+  sitePath: '/sites/003.01-ROBOTZComercial',
+  lista: 'PainelPlanoAcao_SharePoint',
+  listaConfig: 'Config',
+  intervalo: 15000
+};
+const SCOPES = ['Sites.ReadWrite.All', 'User.Read'];
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+
+// Nome de exibição da coluna no SharePoint -> campo interno do painel
+const COLS = {Title:'nome', ClienteId:'id', Tipo:'tipo', Segmento:'segmento', AlvoIA:'alvo_ia', ERP:'erp', Status:'status', UltimoContato:'ultimo_contato',
+  ProximoContato:'proximo_contato', Temperatura:'temperatura', Orcamento:'orcamento', Proposta:'proposta', Abertura:'abertura', Uso:'uso', Erros:'erros',
+  ValorPercebido:'valor_percebido', Reclamou:'reclamou', RobosAntigos:'robos_antigos', Inadimplente:'inadimplente', Falencia:'falencia', TrocouGestor:'trocou_gestor',
+  TrocouERP:'trocou_erp', ROI12m:'roi_12m', Atraso:'atraso', Atritos:'atritos', ValorMensalIA:'valor_mensal', MensalidadeSaaS:'mensalidade_saas',
+  Receita12m:'receita_12m', ReceitaTotal:'receita_total', ClienteDesde:'cliente_desde', UltimoFaturamento:'ultimo_faturamento', AnoSaida:'ano_saida', Observacoes:'observacoes'};
+const DATAS = new Set(['ultimo_contato', 'proximo_contato']);
+const NUMS = new Set(['valor_mensal', 'mensalidade_saas', 'receita_12m', 'receita_total']);
+
+// ======= REGRAS DO PLANO =======
+const STATUS = ['Sem ação', 'A agendar', 'Agendado', 'Apresentação', 'Follow-up', 'Negociação', 'Fechamento contratual', 'Fechado', 'Perdido'];
+const PIPE = ['A agendar', 'Agendado', 'Apresentação', 'Follow-up', 'Negociação', 'Fechamento contratual'];
+const CHURN_Q = ['uso', 'erros', 'valor_percebido', 'reclamou', 'robos_antigos', 'inadimplente', 'falencia', 'trocou_gestor', 'trocou_erp', 'roi_12m', 'atraso', 'atritos'];
+const LABEL = {orcamento:'Tem orçamento?', proposta:'Proposta apresentada?', abertura:'Abertura para fechar em', temperatura:'Temperatura', uso:'Uso do produto', erros:'Erros e suporte?',
+  valor_percebido:'Enxerga valor?', reclamou:'Reclamou do atendimento?', robos_antigos:'Robôs antigos?', inadimplente:'Inadimplente?', falencia:'Risco de falência?',
+  trocou_gestor:'Trocou gestor?', trocou_erp:'Trocou de ERP?', roi_12m:'ROI acima de 12 meses?', atraso:'Atraso do projeto', atritos:'Atritos e desgaste?', contato15:'Sem contato há mais de 15 dias'};
+const SN = ['', 'Sim', 'Não'];
+const OPT = {tipo:['Ativo', 'Cancelado', 'Prospect'], alvo_ia:['Sim', 'Não'], status:STATUS, temperatura:['', 'Fria', 'Morna', 'Quente'], orcamento:['', 'Sim', 'Não', 'Não sei'],
+  proposta:SN, abertura:['', '2026', '2027', 'Sem abertura', 'Não sei'], uso:['', 'Muito', 'Médio', 'Pouco', 'Não usa'], erros:SN, valor_percebido:['', 'Sim', 'Parcial', 'Não'],
+  reclamou:SN, robos_antigos:SN, inadimplente:SN, falencia:SN, trocou_gestor:SN, trocou_erp:SN, roi_12m:SN,
+  atraso:['', 'Sem atraso', 'Mais de 30 dias', 'Mais de 60 dias', 'Mais de 90 dias', 'Mais de 180 dias', 'Mais de 360 dias'], atritos:SN};
+const DEF_W = {
+  'fech.estagio.A agendar':5, 'fech.estagio.Agendado':10, 'fech.estagio.Apresentação':15, 'fech.estagio.Follow-up':30, 'fech.estagio.Negociação':50, 'fech.estagio.Fechamento contratual':80,
+  'fech.orcamento.Sim':15, 'fech.orcamento.Não':-20, 'fech.orcamento.Não sei':0, 'fech.proposta.Sim':10, 'fech.proposta.Não':-5,
+  'fech.abertura.2026':10, 'fech.abertura.2027':-25, 'fech.abertura.Sem abertura':-30, 'fech.abertura.Não sei':0,
+  'fech.temperatura.Quente':15, 'fech.temperatura.Morna':5, 'fech.temperatura.Fria':-10, 'fech.datasul':20, 'fech.contato15':-10,
+  'f27.abertura.2026':10, 'f27.abertura.2027':15, 'f27.abertura.Sem abertura':-30, 'f27.abertura.Não sei':0, 'f27.prazo':10,
+  'churn.uso.Muito':0, 'churn.uso.Médio':5, 'churn.uso.Pouco':15, 'churn.uso.Não usa':25, 'churn.erros.Sim':10, 'churn.valor_percebido.Parcial':8, 'churn.valor_percebido.Não':20,
+  'churn.reclamou.Sim':10, 'churn.robos_antigos.Sim':8, 'churn.inadimplente.Sim':15, 'churn.falencia.Sim':20, 'churn.trocou_gestor.Sim':10, 'churn.trocou_erp.Sim':12, 'churn.roi_12m.Sim':8,
+  'churn.atraso.Mais de 30 dias':3, 'churn.atraso.Mais de 60 dias':6, 'churn.atraso.Mais de 90 dias':10, 'churn.atraso.Mais de 180 dias':15, 'churn.atraso.Mais de 360 dias':20,
+  'churn.atritos.Sim':12, 'churn.contato15':8, 'churn.limite.medio':25, 'churn.limite.alto':50};
+const W_LABEL = (k) => k.replace('fech.estagio.', 'Fechamento · status ').replace('fech.orcamento.', 'Fechamento · orçamento ').replace('fech.proposta.', 'Fechamento · proposta ')
+  .replace('fech.abertura.', 'Fechamento 2026 · abertura ').replace('fech.temperatura.', 'Fechamento · temperatura ').replace('fech.datasul', 'Fechamento · ERP Datasul')
+  .replace('fech.contato15', 'Fechamento · sem contato >15 dias').replace('f27.abertura.', 'Fechamento 2027 · abertura ').replace('f27.prazo', 'Fechamento 2027 · prazo extra')
+  .replace('churn.limite.medio', 'Churn · limite risco médio').replace('churn.limite.alto', 'Churn · limite risco alto').replace('churn.contato15', 'Churn · sem contato >15 dias')
+  .replace(/^churn\.([a-z_0-9]+)\./, (m, q) => 'Churn · ' + (LABEL[q] || q).replace('?', '') + ' = ');
+
+// ======= ESTADO =======
+let msal, conta, siteId, colName = {}, rows = [], cfgItem = null, pesos = {}, pending = 0, ultimaLeitura = null;
+const $ = (s) => document.querySelector(s);
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtN = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 0});
+const money = (v) => 'R$ ' + fmtN.format(v || 0);
+const short = (v) => { const a = Math.abs(v || 0); if (a >= 1e6) return 'R$ ' + (v / 1e6).toLocaleString('pt-BR', {maximumFractionDigits: 2}) + ' mi'; if (a >= 1e3) return 'R$ ' + fmtN.format(v / 1e3) + ' mil'; return money(v); };
+const pct = (v) => v === null || v === undefined ? '—' : Math.round(v) + '%';
+const dataBR = (s) => s ? s.split('-').reverse().join('/') : '—';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
+const sum = (a, f) => a.reduce((s, r) => s + (Number(f(r)) || 0), 0);
+const slug = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+const estado = (t) => { $('#estado').textContent = t; };
+function salvo(ok, txt) { const e = $('#salvo'); e.className = ok ? 'ok' : 'err'; e.textContent = txt || (ok ? 'Salvo' : 'Não foi possível salvar'); clearTimeout(salvo.t); salvo.t = setTimeout(() => { e.className = ''; }, ok ? 3000 : 8000); }
+function erro(t) { $('#erro').innerHTML = t ? `<div class="err">${esc(t)}</div>` : ''; }
+
+// ======= LOGIN =======
+async function iniciar() {
+  if (!window.msal) { erro('Não foi possível carregar a biblioteca de login da Microsoft. Verifique a internet e recarregue a página.'); return; }
+  msal = new window.msal.PublicClientApplication({auth: {clientId: CFG.clientId, authority: 'https://login.microsoftonline.com/' + CFG.tenantId, redirectUri: location.origin + location.pathname},
+    cache: {cacheLocation: 'localStorage'}});
+  try { const r = await msal.handleRedirectPromise(); if (r && r.account) msal.setActiveAccount(r.account); }
+  catch (e) { erro('Erro no login: ' + (e.errorMessage || e.message) + (String(e.errorMessage || '').includes('AADSTS65001') || String(e.message).includes('consent') ? '\n\nA permissão precisa ser aprovada por um administrador da Microsoft da empresa (Entra → Registros de aplicativo → Painel Plano de Ação → Permissões de APIs → Conceder consentimento do administrador).' : '')); }
+  conta = msal.getActiveAccount() || msal.getAllAccounts()[0];
+  if (!conta) { $('#login').hidden = false; estado('Desconectado'); return; }
+  msal.setActiveAccount(conta);
+  $('#btn-sair').hidden = false;
+  estado('Carregando dados…');
+  await carregar(true);
+  setInterval(() => { if (!document.hidden) carregar(false); }, CFG.intervalo);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(false); });
+}
+$('#btn-entrar').onclick = () => msal.loginRedirect({scopes: SCOPES});
+$('#btn-sair').onclick = () => msal.logoutRedirect({account: conta});
+
+async function token() {
+  try { return (await msal.acquireTokenSilent({scopes: SCOPES, account: conta})).accessToken; }
+  catch (e) { await msal.acquireTokenRedirect({scopes: SCOPES}); throw e; }
+}
+async function g(path, opt = {}) {
+  const r = await fetch(path.startsWith('http') ? path : GRAPH + path, {...opt, headers: {Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json', ...(opt.headers || {})}});
+  if (!r.ok) { let m = r.status + ''; try { const j = await r.json(); m += ' · ' + (j.error && j.error.message); } catch (e) {} throw new Error(m); }
+  return r.status === 204 ? null : r.json();
+}
+
+// ======= LEITURA =======
+const L = (nome) => `/sites/${siteId}/lists/${encodeURIComponent(nome)}`;
+function deSP(f) {
+  const r = {};
+  Object.entries(COLS).forEach(([disp, k]) => {
+    let v = f[colName[disp] || disp];
+    if (v === undefined || v === null) v = '';
+    if (DATAS.has(k) && v) { const d = new Date(v); v = isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    else if (NUMS.has(k)) v = v === '' ? null : Number(v);
+    else v = String(v).replace(/\.0$/, '');
+    r[k] = v;
+  });
+  return r;
+}
+function paraSP(campos) {
+  const f = {};
+  Object.entries(campos).forEach(([k, v]) => {
+    const disp = Object.keys(COLS).find((d) => COLS[d] === k); if (!disp) return;
+    const nome = colName[disp] || disp;
+    if (DATAS.has(k)) f[nome] = v ? v + 'T12:00:00Z' : null;
+    else if (NUMS.has(k)) f[nome] = v === '' || v === null || v === undefined ? null : Number(v);
+    else f[nome] = v === '' ? null : v;
+  });
+  return f;
+}
+async function carregar(primeira) {
+  if (pending > 0) return;
+  try {
+    if (!siteId) {
+      siteId = (await g(`/sites/${CFG.siteHost}:${CFG.sitePath}`)).id;
+      const cols = await g(L(CFG.lista) + '/columns?$select=name,displayName');
+      cols.value.forEach((c) => { colName[c.displayName] = c.name; });
+      try { const cc = await g(L(CFG.listaConfig) + '/columns?$select=name,displayName'); const v = cc.value.find((c) => c.displayName === 'Valor'); if (v) colName.Valor = v.name; } catch (e) {}
+    }
+    let url = L(CFG.lista) + '/items?$expand=fields&$top=999', out = [];
+    while (url) { const j = await g(url); out = out.concat(j.value); url = j['@odata.nextLink']; }
+    const novos = out.map((it) => ({...deSP(it.fields), _item: it.id}));
+    try {
+      const c = await g(L(CFG.listaConfig) + '/items?$expand=fields&$top=50');
+      cfgItem = c.value.find((it) => (it.fields.Title || '') === 'pesos') || null;
+      const txt = cfgItem && (cfgItem.fields[colName.Valor || 'Valor'] || cfgItem.fields.Valor);
+      const obj = txt ? JSON.parse(String(txt).replace(/<[^>]+>/g, '')) : {};
+      pesos = obj.w || obj || {};
+    } catch (e) { /* lista Config opcional */ }
+    if (pending > 0) return;
+    rows = novos;
+    ultimaLeitura = new Date();
+    erro('');
+    $('#login').hidden = true; $('#app').hidden = false;
+    estado(`${conta.name || conta.username} · atualizado às ${ultimaLeitura.toLocaleTimeString('pt-BR')}`);
+    const editando = !primeira && document.activeElement && document.activeElement.closest('#grade,#pesos,#novo');
+    render(editando);
+  } catch (e) {
+    estado('Erro ao ler os dados');
+    erro('Não foi possível ler a lista do SharePoint: ' + e.message + (String(e.message).startsWith('403') ? '\n\nVocê não tem permissão nessa lista. Peça para quem administra o painel compartilhar a lista com você.' : ''));
+  }
+}
+
+// ======= GRAVAÇÃO =======
+async function salvar(r, campos) {
+  Object.assign(r, campos);
+  render(true);
+  pending++;
+  try { await g(L(CFG.lista) + `/items/${r._item}/fields`, {method: 'PATCH', body: JSON.stringify(paraSP(campos))}); salvo(true); }
+  catch (e) { salvo(false, 'Não salvou: ' + e.message); }
+  finally { pending--; }
+}
+$('#n-add').onclick = async () => {
+  const nome = $('#n-nome').value.trim(); if (!nome) return;
+  let id = slug(nome) || 'empresa'; while (rows.some((r) => r.id === id)) id += '-2';
+  const campos = {nome, id, tipo: $('#n-tipo').value, alvo_ia: 'Não', status: 'Sem ação'};
+  pending++;
+  try { const it = await g(L(CFG.lista) + '/items', {method: 'POST', body: JSON.stringify({fields: paraSP(campos)})}); rows.push({...deSP(it.fields || {}), ...campos, _item: it.id}); $('#n-nome').value = ''; salvo(true, 'Empresa incluída'); render(); }
+  catch (e) { salvo(false, 'Não incluiu: ' + e.message); }
+  finally { pending--; }
+};
+async function excluir(r) {
+  pending++;
+  try { await g(L(CFG.lista) + `/items/${r._item}`, {method: 'DELETE'}); rows = rows.filter((x) => x !== r); salvo(true, 'Empresa excluída'); render(); }
+  catch (e) { salvo(false, 'Não excluiu: ' + e.message); }
+  finally { pending--; }
+}
+
+// ======= CÁLCULOS =======
+function avaliar() {
+  const Wt = {...DEF_W, ...pesos}; const w = (k) => Number(Wt[k]) || 0;
+  const hj = Date.parse(hoje() + 'T12:00:00');
+  return rows.map((c) => {
+    const dias = c.ultimo_contato ? Math.round((hj - Date.parse(c.ultimo_contato + 'T12:00:00')) / 864e5) : null;
+    const atrasado = dias === null || dias > 15;
+    const status = c.status || 'Sem ação';
+    let prob = null, prob27 = null;
+    if (status === 'Fechado') { prob = 100; prob27 = 100; }
+    else if (status === 'Perdido') { prob = 0; prob27 = 0; }
+    else if (status !== 'Sem ação') {
+      const comum = w('fech.estagio.' + status) + w('fech.orcamento.' + c.orcamento) + w('fech.proposta.' + c.proposta) + w('fech.temperatura.' + c.temperatura)
+        + (c.erp === 'Datasul' ? w('fech.datasul') : 0) + (atrasado ? w('fech.contato15') : 0);
+      prob = Math.max(0, Math.min(100, comum + w('fech.abertura.' + c.abertura)));
+      prob27 = Math.max(prob, Math.min(100, Math.max(0, comum + w('f27.abertura.' + c.abertura) + w('f27.prazo'))));
+    }
+    const temp = c.temperatura || (prob === null ? '—' : 'Não avaliada');
+    let risco = null, nivel = '—', respondidas = 0; const fatores = [];
+    if (c.tipo === 'Ativo') {
+      risco = 0;
+      CHURN_Q.forEach((q) => { if (c[q]) respondidas++; const p = w('churn.' + q + '.' + c[q]); if (p > 0) { risco += p; fatores.push(q); } });
+      if (atrasado) { risco += w('churn.contato15'); fatores.push('contato15'); }
+      risco = Math.min(100, risco);
+      nivel = risco >= w('churn.limite.alto') ? 'Alto' : risco >= w('churn.limite.medio') ? 'Médio' : 'Baixo';
+    }
+    const valor = Number(c.valor_mensal) || 0, mens = Number(c.mensalidade_saas) || 0;
+    return {r: c, ...c, status, prob, prob27, temp, risco, nivel, dias, atrasado, respondidas, fatores, pipe: PIPE.includes(status),
+      vp: prob === null ? 0 : valor * prob / 100, vp27: prob27 === null ? 0 : valor * prob27 / 100, mrr_risco: risco === null ? 0 : mens * risco / 100};
+  });
+}
+
+// ======= DESENHO =======
+function hbars(id, itens, opt = {}) {
+  const el = document.getElementById(id);
+  if (!itens.length) { el.innerHTML = `<p class="sub">${opt.vazio || 'Nada para mostrar ainda.'}</p>`; return; }
+  const max = opt.max || Math.max(...itens.map((i) => i.v), 1);
+  el.innerHTML = '<div class="hb">' + itens.map((i) => `<div class="l" title="${esc(i.l)}">${esc(i.l)}</div><div class="b" title="${esc(i.tip || '')}"><div class="bar" style="width:${Math.max(0.5, i.v / max * 75)}%;background:${i.c || 'var(--acc)'}"></div><span class="n">${esc(i.t)}</span></div>`).join('') + '</div>';
+}
+function matriz(av) {
+  const el = $('#g-matriz'), ativos = av.filter((r) => r.tipo === 'Ativo');
+  const W = el.clientWidth || 440, H = 300, m = {t: 14, r: 20, b: 30, l: 40}, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const x = (v) => m.l + v / 100 * iw, y = (v) => m.t + ih - v / 100 * ih;
+  let s = `<svg width="${W}" height="${H}">`;
+  [0, 25, 50, 75, 100].forEach((t) => { s += `<line x1="${x(0)}" x2="${x(100)}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t}%</text><text x="${x(t)}" y="${H - 10}" text-anchor="middle">${t}%</text>`; });
+  s += `<line x1="${x(50)}" x2="${x(50)}" y1="${y(0)}" y2="${y(100)}" stroke="#ccc" stroke-dasharray="4"/><line x1="${x(0)}" x2="${x(100)}" y1="${y(50)}" y2="${y(50)}" stroke="#ccc" stroke-dasharray="4"/>`;
+  s += `<text x="${x(2)}" y="${y(96)}">Expandir já</text><text x="${x(98)}" y="${y(96)}" text-anchor="end">Salvar e vender</text><text x="${x(2)}" y="${y(3)}">Cultivar</text><text x="${x(98)}" y="${y(3)}" text-anchor="end">Resgatar a conta</text>`;
+  ativos.forEach((r) => { const cor = r.nivel === 'Alto' ? 'var(--bad)' : r.nivel === 'Médio' ? 'var(--warn)' : 'var(--acc)';
+    s += `<circle cx="${x(r.risco || 0) + (Math.random() - .5) * 4}" cy="${y(r.prob || 0) + (Math.random() - .5) * 4}" r="5" fill="${cor}" fill-opacity=".6"><title>${esc(r.nome)} · fechar: ${pct(r.prob)} · risco: ${pct(r.risco)}</title></circle>`; });
+  el.innerHTML = s + '</svg>';
+}
+function graficos(av) {
+  const ativos = av.filter((r) => r.tipo === 'Ativo'), pipe = av.filter((r) => r.pipe), canc = av.filter((r) => r.tipo === 'Cancelado');
+  const k = {empresas: av.length, ativos: ativos.length, canc: canc.length, pipeN: pipe.length, vp: sum(pipe, (r) => r.vp), vp27: sum(pipe, (r) => r.vp27),
+    quentes: pipe.filter((r) => r.temp === 'Quente').length, fechados: av.filter((r) => r.status === 'Fechado').length, alto: ativos.filter((r) => r.nivel === 'Alto').length,
+    mrr: sum(ativos, (r) => r.mrr_risco), atras: pipe.filter((r) => r.atrasado).length, aval: ativos.length ? ativos.filter((r) => r.respondidas >= 6).length / ativos.length * 100 : 0};
+  $('#frase').innerHTML = `A carteira tem <b>${k.ativos}</b> clientes ativos e <b>${k.canc}</b> cancelados desde 2021. O pipeline da Central de IA vale <b>${short(k.vp)}</b> por mês, já ponderado pela chance de fechar em 2026, e <b>${k.alto}</b> contas estão com risco alto de churn.`;
+  const K = [['Empresas no painel', k.empresas, 'Ativos, cancelados e incluídas'], ['Em negociação (pipeline)', k.pipeN, 'De "A agendar" a "Fechamento contratual"'],
+    ['Pipeline ponderado', short(k.vp), 'R$/mês × probabilidade 2026'], ['Pipeline ponderado até 2027', short(k.vp27), 'R$/mês × probabilidade até 2027'],
+    ['Oportunidades quentes', k.quentes, 'No pipeline, temperatura "Quente"'], ['Fechados', k.fechados, 'Status "Fechado"'], ['Contas com risco alto', k.alto, 'Entre os clientes ativos'],
+    ['Mensalidade em risco', short(k.mrr), 'Mensalidade SaaS × risco de churn'], ['Contatos atrasados', k.atras, 'No pipeline, sem contato há mais de 15 dias'], ['Ativos com churn avaliado', pct(k.aval), 'Pelo menos 6 das 12 perguntas']];
+  $('#kpis').innerHTML = K.map(([t, v, s]) => `<div class="kpi"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+
+  hbars('g-funil', PIPE.concat(['Fechado', 'Perdido']).map((s) => { const g = av.filter((r) => r.status === s); const val = s === 'Fechado' ? sum(g, (r) => r.valor_mensal) : sum(g, (r) => r.vp);
+    return {l: s, v: g.length, t: `${g.length} · ${short(val)}/mês`, c: s === 'Perdido' ? 'var(--grey)' : s === 'Fechado' ? 'var(--ok)' : 'var(--acc)', tip: g.map((r) => r.nome).join(', ')}; }));
+  const corT = {Quente: 'var(--bad)', Morna: 'var(--warn)', Fria: '#8892a0', 'Não avaliada': 'var(--grey)'};
+  hbars('g-temp', ['Quente', 'Morna', 'Fria', 'Não avaliada'].map((t) => { const g = pipe.filter((r) => r.temp === t); return {l: t, v: g.length, t: `${g.length} · ${short(sum(g, (r) => r.vp))}/mês`, c: corT[t], tip: g.map((r) => r.nome).join(', ')}; }), {vazio: 'Nenhuma empresa no pipeline ainda.'});
+  hbars('g-top', pipe.slice().sort((a, b) => b.vp - a.vp || b.prob - a.prob).slice(0, 10).map((r) => ({l: r.nome, v: r.prob, t: `${pct(r.prob)} · ${r.temp}`, c: r.erp === 'Datasul' ? 'var(--acc)' : 'var(--acc2)', tip: `2027: ${pct(r.prob27)} · ${r.status} · ERP ${r.erp || '—'}`})), {max: 100, vazio: 'Nenhuma empresa no pipeline ainda.'});
+  const fx = [['Sem registro', (r) => r.dias === null, 'var(--grey)'], ['Até 7 dias', (r) => r.dias !== null && r.dias <= 7, 'var(--ok)'], ['8 a 15 dias', (r) => r.dias > 7 && r.dias <= 15, 'var(--ok)'], ['16 a 30 dias', (r) => r.dias > 15 && r.dias <= 30, 'var(--bad)'], ['Mais de 30 dias', (r) => r.dias > 30, 'var(--bad)']];
+  hbars('g-contato', fx.map(([l, f, c]) => { const g = pipe.filter(f); return {l, v: g.length, t: String(g.length), c, tip: g.map((r) => r.nome).join(', ')}; }), {vazio: 'Nenhuma empresa no pipeline ainda.'});
+  const hj = hoje(), sem = new Date(); sem.setDate(sem.getDate() + 7); const s7 = sem.toISOString().slice(0, 10);
+  const pr = [['Atrasados', (r) => r.proximo_contato && r.proximo_contato < hj, 'var(--bad)'], ['Hoje', (r) => r.proximo_contato === hj, 'var(--warn)'], ['Próximos 7 dias', (r) => r.proximo_contato > hj && r.proximo_contato <= s7, 'var(--acc)'], ['Depois', (r) => r.proximo_contato > s7, 'var(--acc2)'], ['Sem data (no pipeline)', (r) => r.pipe && !r.proximo_contato, 'var(--grey)']];
+  hbars('g-prox', pr.map(([l, f, c]) => { const g = av.filter(f); return {l, v: g.length, t: String(g.length), c, tip: g.map((r) => `${r.nome} (${dataBR(r.proximo_contato)})`).join(', ')}; }));
+  hbars('g-risco', ['Alto', 'Médio', 'Baixo'].map((n) => { const g = ativos.filter((r) => r.nivel === n); return {l: n, v: g.length, t: `${g.length} · ${short(sum(g, (r) => r.mensalidade_saas))}/mês`, c: n === 'Alto' ? 'var(--bad)' : n === 'Médio' ? 'var(--warn)' : 'var(--ok)', tip: g.slice(0, 30).map((r) => r.nome).join(', ')}; }));
+  hbars('g-toprisco', ativos.filter((r) => r.mrr_risco > 0).sort((a, b) => b.mrr_risco - a.mrr_risco).slice(0, 10).map((r) => ({l: r.nome, v: r.mrr_risco, t: `${short(r.mrr_risco)} · ${pct(r.risco)}`, c: r.nivel === 'Alto' ? 'var(--bad)' : r.nivel === 'Médio' ? 'var(--warn)' : 'var(--acc2)', tip: r.fatores.map((f) => LABEL[f]).join(', ')})));
+  const cnt = {}; ativos.forEach((r) => r.fatores.forEach((f) => { cnt[f] = (cnt[f] || 0) + 1; }));
+  hbars('g-fatores', Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([f, n]) => ({l: (LABEL[f] || f).replace('?', ''), v: n, t: `${n} clientes`, c: 'var(--bad)'})), {vazio: 'Nenhum fator respondido ainda.'});
+  matriz(av);
+  const grp = (arr, key, val) => { const m = {}; arr.forEach((r) => { const kk = r[key] || 'Não identificado'; m[kk] = m[kk] || {n: 0, v: 0}; m[kk].n++; m[kk].v += Number(val(r)) || 0; }); return Object.entries(m); };
+  hbars('g-erp', grp(ativos, 'erp', () => 0).sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([e, o]) => ({l: e, v: o.n, t: `${o.n} clientes`, c: e === 'Datasul' ? 'var(--acc)' : 'var(--acc2)'})));
+  hbars('g-seg', grp(ativos, 'segmento', (r) => r.receita_12m).sort((a, b) => b[1].v - a[1].v).map(([e, o]) => ({l: e, v: o.v, t: `${short(o.v)} · ${o.n}`, c: 'var(--acc)'})));
+  hbars('g-canc', grp(canc, 'ano_saida', (r) => r.receita_total).sort((a, b) => a[0].localeCompare(b[0])).map(([e, o]) => ({l: e, v: o.n, t: `${o.n} · ${short(o.v)}`, c: 'var(--bad)'})));
+  hbars('g-cancerp', grp(canc, 'erp', (r) => r.receita_total).sort((a, b) => b[1].v - a[1].v).slice(0, 10).map(([e, o]) => ({l: e, v: o.v, t: `${short(o.v)} · ${o.n}`, c: e === 'Datasul' ? 'var(--acc)' : 'var(--acc2)'})));
+}
+
+// ERPs: uma grafia por ERP
+const erpsCanon = () => { const m = new Map(); rows.forEach((r) => { if (r.erp) { const k = r.erp.toLowerCase().replace(/\s+/g, ''); if (!m.has(k)) m.set(k, r.erp); } }); return [...m.values()].sort((a, b) => a.localeCompare(b)); };
+const normErp = (v) => { v = (v || '').trim(); const k = v.toLowerCase().replace(/\s+/g, ''); return erpsCanon().find((e) => e.toLowerCase().replace(/\s+/g, '') === k) || v; };
+
+function sel(r, campo, rotulo, dis) {
+  return `<select data-f="${campo}" aria-label="${esc(rotulo)} de ${esc(r.nome)}"${dis ? ' disabled' : ''}>` + OPT[campo].map((o) => `<option value="${esc(o)}"${(r[campo] || '') === o ? ' selected' : ''}>${o === '' ? '—' : esc(o)}</option>`).join('') + '</select>';
+}
+function tabela(av) {
+  const f = {busca: $('#f-busca').value.toLowerCase(), tipo: $('#f-tipo').value, alvo: $('#f-alvo').value, status: $('#f-status').value, temp: $('#f-temp').value, nivel: $('#f-nivel').value, erp: $('#f-erp').value, ord: $('#f-ord').value};
+  let l = av.filter((r) => (!f.busca || r.nome.toLowerCase().includes(f.busca)) && (!f.tipo || r.tipo === f.tipo) && (!f.alvo || r.alvo_ia === f.alvo)
+    && (!f.status || (f.status === '__pipe' ? r.pipe : r.status === f.status)) && (!f.temp || r.temp === f.temp) && (!f.nivel || r.nivel === f.nivel) && (!f.erp || r.erp === f.erp));
+  const ordem = {prob: (a, b) => (b.prob ?? -1) - (a.prob ?? -1) || a.nome.localeCompare(b.nome), prob27: (a, b) => (b.prob27 ?? -1) - (a.prob27 ?? -1) || a.nome.localeCompare(b.nome),
+    risco: (a, b) => (b.risco ?? -1) - (a.risco ?? -1), mens: (a, b) => (b.mensalidade_saas || 0) - (a.mensalidade_saas || 0), nome: (a, b) => a.nome.localeCompare(b.nome),
+    prox: (a, b) => (a.proximo_contato || '9999').localeCompare(b.proximo_contato || '9999')};
+  l.sort(ordem[f.ord]);
+  $('#contagem').textContent = `Mostrando ${l.length} de ${av.length} empresas.`;
+  const H = [['Empresa', ''], ['Tipo', ''], ['Alvo IA', ''], ['ERP', ''], ['Status', ''], ['Último contato', ''], ['Data agendada do próximo contato', ''], ['Prob. 2026', 'gr'], ['Prob. 2027', 'gr'],
+    ['Temperatura', 'gf'], ['Tem orçamento?', 'gf'], ['Proposta apresentada?', 'gf'], ['Abertura para fechar em', 'gf'], ['Risco churn', 'gr'], ['Nível', 'gr'],
+    ...CHURN_Q.map((q) => [LABEL[q], 'gc']), ['Mensalidade SaaS', 'gr'], ['Observações', ''], ['', '']];
+  const hj = hoje();
+  $('#grade').innerHTML = '<thead><tr>' + H.map(([t, c]) => `<th class="${c}">${esc(t)}</th>`).join('') + '</tr></thead><tbody>' + l.map((r) => {
+    const naoAtivo = r.tipo !== 'Ativo';
+    return `<tr data-i="${r.r._item}"><td><b>${esc(r.nome)}</b></td><td>${sel(r, 'tipo', 'Tipo')}</td><td>${sel(r, 'alvo_ia', 'Alvo IA')}</td>`
+      + `<td><input class="erp" data-f="erp" list="erp-lista" value="${esc(r.erp)}" aria-label="ERP de ${esc(r.nome)}"></td><td>${sel(r, 'status', 'Status')}</td>`
+      + `<td><input type="date" data-f="ultimo_contato" value="${esc(r.ultimo_contato)}"></td>`
+      + `<td><input type="date" data-f="proximo_contato" value="${esc(r.proximo_contato)}"${r.proximo_contato && r.proximo_contato < hj ? ' class="late"' : ''}></td>`
+      + `<td class="gr">${pct(r.prob)}</td><td class="gr">${pct(r.prob27)}</td>`
+      + ['temperatura', 'orcamento', 'proposta', 'abertura'].map((q) => `<td>${sel(r, q, LABEL[q])}</td>`).join('')
+      + `<td class="gr" title="${naoAtivo ? 'Só para clientes ativos' : r.respondidas + ' de 12 perguntas respondidas'}">${pct(r.risco)}</td><td>${naoAtivo ? '—' : `<span class="chip ${r.nivel}">${r.nivel}</span>`}</td>`
+      + CHURN_Q.map((q) => `<td>${sel(r, q, LABEL[q], naoAtivo)}</td>`).join('')
+      + `<td class="gr">${r.mensalidade_saas ? money(r.mensalidade_saas) : '—'}</td>`
+      + `<td><input class="obs" data-f="observacoes" value="${esc(r.observacoes)}" aria-label="Observações de ${esc(r.nome)}"></td>`
+      + `<td><button class="del" title="Excluir empresa">Excluir</button></td></tr>`;
+  }).join('') + '</tbody>';
+}
+$('#grade').addEventListener('change', (ev) => {
+  const el = ev.target, tr = el.closest('tr'); if (!tr || !el.dataset.f) return;
+  const r = rows.find((x) => String(x._item) === tr.dataset.i); if (!r) return;
+  const campo = el.dataset.f; let v = el.value;
+  if (campo === 'erp') { v = normErp(v); el.value = v; }
+  const campos = {[campo]: v};
+  if (campo === 'status') campos.ultimo_contato = hoje();
+  salvar(r, campos);
+});
+$('#grade').addEventListener('click', (ev) => {
+  const b = ev.target.closest('.del'); if (!b) return;
+  const r = rows.find((x) => String(x._item) === b.closest('tr').dataset.i); if (!r) return;
+  if (!b.classList.contains('conf')) { b.classList.add('conf'); b.textContent = 'Confirmar exclusão?'; setTimeout(() => { b.classList.remove('conf'); b.textContent = 'Excluir'; }, 4000); return; }
+  excluir(r);
+});
+['#f-busca', '#f-tipo', '#f-alvo', '#f-status', '#f-temp', '#f-nivel', '#f-erp', '#f-ord'].forEach((s) => $(s).addEventListener('input', () => tabela(avaliar())));
+STATUS.forEach((s) => { const o = document.createElement('option'); o.textContent = s; $('#f-status').appendChild(o); });
+
+function pesosUI() {
+  if (document.activeElement && document.activeElement.closest('#pesos')) return;
+  const Wt = {...DEF_W, ...pesos};
+  $('#pesos').innerHTML = Object.keys(DEF_W).map((k) => `<label>${esc(W_LABEL(k))}<input type="number" data-k="${esc(k)}" value="${Number(Wt[k]) || 0}"></label>`).join('');
+}
+async function gravarPesos(obj) {
+  const nome = colName.Valor || 'Valor';
+  pending++;
+  try {
+    const body = {[nome]: JSON.stringify({w: obj})};
+    if (cfgItem) await g(L(CFG.listaConfig) + `/items/${cfgItem.id}/fields`, {method: 'PATCH', body: JSON.stringify(body)});
+    else cfgItem = await g(L(CFG.listaConfig) + '/items', {method: 'POST', body: JSON.stringify({fields: {Title: 'pesos', ...body}})});
+    pesos = obj; salvo(true, 'Pesos salvos'); render();
+  } catch (e) { salvo(false, 'Não salvou os pesos: ' + e.message); }
+  finally { pending--; }
+}
+$('#pesos-salvar').onclick = () => { const o = {}; document.querySelectorAll('#pesos input').forEach((i) => { o[i.dataset.k] = Number(i.value) || 0; }); document.activeElement.blur(); gravarPesos(o); };
+$('#pesos-padrao').onclick = () => gravarPesos({});
+
+function render(soDados) {
+  const av = avaliar();
+  graficos(av);
+  const foco = document.activeElement && document.activeElement.closest('#grade');
+  if (!foco || !soDados) {
+    const fe = $('#f-erp'), atual = fe.value, lista = erpsCanon();
+    fe.innerHTML = '<option value="">Todos</option>' + lista.map((e) => `<option${e === atual ? ' selected' : ''}>${esc(e)}</option>`).join('');
+    $('#erp-lista').innerHTML = lista.map((e) => `<option value="${esc(e)}">`).join('');
+    if (!foco) tabela(av);
+  } else {
+    // atualiza só as células calculadas da linha editada, sem perder o foco
+    const m = new Map(av.map((r) => [String(r.r._item), r]));
+    document.querySelectorAll('#grade tbody tr').forEach((tr) => { const r = m.get(tr.dataset.i); if (!r) return; const c = tr.querySelectorAll('td.gr');
+      c[0].textContent = pct(r.prob); c[1].textContent = pct(r.prob27); c[2].textContent = pct(r.risco);
+      const chip = tr.querySelector('.chip'); if (chip) { chip.className = 'chip ' + r.nivel; chip.textContent = r.nivel; } });
+  }
+  pesosUI();
+}
+window.addEventListener('resize', () => { if (rows.length) matriz(avaliar()); });
+iniciar();
+</script>
+</body>
+</html>
